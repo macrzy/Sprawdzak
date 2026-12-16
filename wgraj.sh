@@ -14,8 +14,9 @@ k=$(mktemp); trap 'rm -f "$k"' EXIT; chmod 600 "$k"
 h=${FTP_HASLO//\\/\\\\}; h=${h//\"/\\\"}
 printf 'user = "%s:%s"\n' "$FTP_UZYTKOWNIK" "$h" > "$k"
 # najpierw skrypt, na koncu strona; kazdy plik pod nazwa tymczasowa, potem podmiana
-for f in zgloszenie.php index.html; do
+cd strona
+for f in zgloszenie.php *.woff2 regulamin.html polityka-prywatnosci.html index.html; do
   curl -sS --fail --ssl-reqd --retry 3 --connect-timeout 20 -K "$k" ${CURL_EXTRA:-} \
-    -T "strona/$f" -Q "-RNFR nowy-$f" -Q "-RNTO $f" "ftp://$FTP_SERWER/$KATALOG/nowy-$f"
+    -T "$f" -Q "-RNFR nowy-$f" -Q "-RNTO $f" "ftp://$FTP_SERWER/$KATALOG/nowy-$f"
   echo "wgrano $f"
 done

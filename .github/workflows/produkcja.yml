@@ -24,6 +24,7 @@ jobs:
           FTP_SERWER: ${{ secrets.FTP_SERWER }}
           FTP_UZYTKOWNIK: ${{ secrets.FTP_UZYTKOWNIK }}
           FTP_HASLO: ${{ secrets.FTP_HASLO }}
+          KATALOG: public_html
         run: ./wgraj.sh
       - name: Sprawdz strone na zywo
         run: |

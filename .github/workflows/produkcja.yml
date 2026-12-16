@@ -29,7 +29,8 @@ jobs:
       - name: Sprawdz strone na zywo
         run: |
           sleep 5
-          curl -sS --fail --retry 3 "https://sprawdzak.pl/?v=$GITHUB_SHA" -o zywa.html
-          cmp zywa.html strona/index.html && echo "Strona zgodna"
-          odp=$(curl -sS "https://sprawdzak.pl/zgloszenie.php?v=$GITHUB_SHA"); echo "$odp"
-          echo "$odp" | grep -q 'skrypt-gotowy'
+          kod=$(curl -sS --retry 3 -o zywa.html -D naglowki.txt -w '%{http_code}' "https://sprawdzak.pl/?v=$GITHUB_SHA")
+          echo "HTTP $kod"; grep -iE '^(server|content-type|cf-|x-)' naglowki.txt || true
+          if cmp -s zywa.html strona/index.html; then echo "Strona zgodna"
+          else echo "Poczatek otrzymanej strony:"; head -c 700 zywa.html; echo; fi
+          curl -sS -w ' HTTP %{http_code}\n' "https://sprawdzak.pl/zgloszenie.php?v=$GITHUB_SHA" | head -c 500

@@ -1,0 +1,34 @@
+name: Wrzuc na produkcje
+on:
+  push:
+    branches: [main]
+    paths: ['strona/**', 'wgraj.sh', '.github/workflows/produkcja.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: produkcja
+jobs:
+  wgraj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Sprawdz pliki
+        run: |
+          php -l strona/zgloszenie.php
+          grep -q '792 799 749' strona/index.html
+          grep -q "fetch('zgloszenie.php'" strona/index.html
+      - name: Wgraj na hosting
+        env:
+          FTP_SERWER: ${{ secrets.FTP_SERWER }}
+          FTP_UZYTKOWNIK: ${{ secrets.FTP_UZYTKOWNIK }}
+          FTP_HASLO: ${{ secrets.FTP_HASLO }}
+        run: ./wgraj.sh
+      - name: Sprawdz strone na zywo
+        run: |
+          sleep 5
+          curl -sS --fail --retry 3 "https://sprawdzak.pl/?v=$GITHUB_SHA" -o zywa.html
+          cmp zywa.html strona/index.html && echo "Strona zgodna"
+          odp=$(curl -sS "https://sprawdzak.pl/zgloszenie.php?v=$GITHUB_SHA"); echo "$odp"
+          echo "$odp" | grep -q 'skrypt-gotowy'

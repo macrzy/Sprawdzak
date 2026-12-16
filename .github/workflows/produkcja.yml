@@ -30,14 +30,18 @@ jobs:
         run: ./wgraj.sh
       - name: Sprawdz strone na zywo
         run: |
-          sleep 5
-          adres=$(curl -sSL --fail --retry 3 -o zywa.html -w '%{url_effective}' "https://sprawdzak.pl/?v=$GITHUB_SHA")
+          # malo zapytan i z przerwami, hosting ogranicza ich liczbe (429)
+          sleep 20
+          adres=$(curl -sSL --fail --retry 3 --retry-delay 60 -o zywa.html -w '%{url_effective}' "https://sprawdzak.pl/?v=$GITHUB_SHA")
           echo "Adres po przekierowaniu: $adres"
           cmp zywa.html strona/index.html
           echo "Strona zgodna"
-          for f in regulamin.html polityka-prywatnosci.html archivo-latin-400-normal.woff2 ikona-48.png podglad.jpg logo.svg auto.webp robots.txt sitemap.xml $(cd strona; ls ogledziny-*.html); do
-            curl -sSL --fail --retry 3 -o zywy "https://sprawdzak.pl/$f?v=$GITHUB_SHA"; cmp zywy "strona/$f"
+          for f in regulamin.html ogledziny-samochodu-katowice.html sitemap.xml; do
+            sleep 8
+            curl -sS --fail --retry 3 --retry-delay 60 -o zywy "https://www.sprawdzak.pl/$f?v=$GITHUB_SHA"
+            cmp zywy "strona/$f"
             echo "$f zgodny"
           done
-          odp=$(curl -sSL "https://sprawdzak.pl/zgloszenie.php?v=$GITHUB_SHA" | head -c 300); echo "Formularz: $odp"
+          sleep 8
+          odp=$(curl -sS --fail --retry 3 --retry-delay 60 "https://www.sprawdzak.pl/zgloszenie.php?v=$GITHUB_SHA" | head -c 300); echo "Formularz: $odp"
           echo "$odp" | grep -q 'skrypt-gotowy'

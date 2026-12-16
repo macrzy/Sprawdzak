@@ -43,5 +43,5 @@ jobs:
             echo "$f zgodny"
           done
           sleep 8
-          odp=$(curl -sS --fail --retry 3 --retry-delay 60 "https://www.sprawdzak.pl/zgloszenie.php?v=$GITHUB_SHA" | head -c 300); echo "Formularz: $odp"
+          odp=$(curl -sS "https://www.sprawdzak.pl/zgloszenie.php?v=$GITHUB_SHA" | head -c 300); echo "Formularz: $odp"
           echo "$odp" | grep -q 'skrypt-gotowy'

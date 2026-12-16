@@ -3,6 +3,12 @@
 set -euo pipefail
 KATALOG=${KATALOG:-public_html} # konto FTP zaczyna sie w domains/sprawdzak.pl/
 : "${FTP_SERWER:?}" "${FTP_UZYTKOWNIK:?}" "${FTP_HASLO:?}"
+przytnij() { local v=$1; v="${v#"${v%%[![:space:]]*}"}"; printf '%s' "${v%"${v##*[![:space:]]}"}"; }
+for n in FTP_SERWER FTP_UZYTKOWNIK FTP_HASLO; do
+  w=$(przytnij "${!n}"); [ "$w" = "${!n}" ] || echo "Uwaga: $n mial spacje lub enter na brzegu, usunieto."
+  printf -v "$n" '%s' "$w"
+done
+case "$FTP_UZYTKOWNIK" in *@*) ;; *) echo "Uwaga: w FTP_UZYTKOWNIK brakuje @domena.";; esac
 test ! -e strona/ustawienia.php || { echo "ustawienia.php nie moze byc w repozytorium"; exit 1; }
 k=$(mktemp); trap 'rm -f "$k"' EXIT; chmod 600 "$k"
 h=${FTP_HASLO//\\/\\\\}; h=${h//\"/\\\"}

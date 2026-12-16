@@ -36,7 +36,7 @@ jobs:
           echo "Adres po przekierowaniu: $adres"
           cmp zywa.html strona/index.html
           echo "Strona zgodna"
-          for f in regulamin.html ogledziny-samochodu-katowice.html sitemap.xml; do
+          for f in regulamin.html polityka-prywatnosci.html ogledziny-samochodu-katowice.html zgoda.js; do
             sleep 8
             curl -sS --fail --retry 3 --retry-delay 60 -o zywy "https://www.sprawdzak.pl/$f?v=$GITHUB_SHA"
             cmp zywy "strona/$f"

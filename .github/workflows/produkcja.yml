@@ -21,7 +21,7 @@ jobs:
           grep -q "fetch('zgloszenie.php'" strona/index.html
       - name: Wgraj na hosting
         env:
-          FTP_SERWER: ${{ secrets.FTP_SERWER }}
+          FTP_SERWER: host160553.hostido.net.pl
           FTP_UZYTKOWNIK: ${{ secrets.FTP_UZYTKOWNIK }}
           FTP_HASLO: ${{ secrets.FTP_HASLO }}
           KATALOG: public_html

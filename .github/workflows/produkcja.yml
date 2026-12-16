@@ -34,7 +34,7 @@ jobs:
           echo "Adres po przekierowaniu: $adres"
           cmp zywa.html strona/index.html
           echo "Strona zgodna"
-          for f in regulamin.html polityka-prywatnosci.html archivo-latin-400-normal.woff2 ikona-48.png podglad.jpg; do
+          for f in regulamin.html polityka-prywatnosci.html archivo-latin-400-normal.woff2 ikona-48.png podglad.jpg logo.svg auto.webp $(cd strona; ls ogledziny-*.html); do
             curl -sSL --fail --retry 3 -o zywy "https://sprawdzak.pl/$f?v=$GITHUB_SHA"; cmp zywy "strona/$f"
             echo "$f zgodny"
           done

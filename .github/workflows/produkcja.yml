@@ -19,6 +19,7 @@ jobs:
           php -l strona/zgloszenie.php
           grep -q '792 799 749' strona/index.html
           grep -q "fetch('zgloszenie.php'" strona/index.html
+          if grep -lE 'noindex|Wersja robocza|\(test: ' strona/*.html; then echo 'Zostaly slady wersji testowej'; exit 1; fi
           if grep -l 'DO UZUPEŁNIENIA' strona/*.html; then echo 'Zostala luka do uzupelnienia'; exit 1; fi
       - name: Wgraj na hosting
         env:
@@ -34,7 +35,7 @@ jobs:
           echo "Adres po przekierowaniu: $adres"
           cmp zywa.html strona/index.html
           echo "Strona zgodna"
-          for f in regulamin.html polityka-prywatnosci.html archivo-latin-400-normal.woff2 ikona-48.png podglad.jpg logo.svg auto.webp $(cd strona; ls ogledziny-*.html); do
+          for f in regulamin.html polityka-prywatnosci.html archivo-latin-400-normal.woff2 ikona-48.png podglad.jpg logo.svg auto.webp robots.txt sitemap.xml $(cd strona; ls ogledziny-*.html); do
             curl -sSL --fail --retry 3 -o zywy "https://sprawdzak.pl/$f?v=$GITHUB_SHA"; cmp zywy "strona/$f"
             echo "$f zgodny"
           done

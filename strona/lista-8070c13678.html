@@ -47,7 +47,7 @@ form input{flex:1;min-height:48px;padding:0 14px;border:2px solid var(--soft);bo
 form button{min-height:48px;border-radius:10px;background:var(--red);border-color:var(--red);color:#fff}
 </style>
 <main class="in" id="w-lista">
-<div class="tools"><button id="hide" type="button">Ukryj kupione</button><button id="reset" type="button">Odznacz wszystko</button></div>
+<div class="tools"><button id="hide" type="button">Ukryj kupione</button><button id="reset" type="button">Odznacz wszystko</button><button id="wroc" type="button" hidden></button></div>
 <div id="list"></div>
 <form id="add"><input id="new" aria-label="Dopisz produkt" placeholder="Dopisz produkt" maxlength="80" autocomplete="off"><button>Dodaj</button></form>
 </main>
@@ -62,6 +62,7 @@ h3{font-size:20px;margin:16px 0 4px}
 .kroki{margin:0;padding-left:1.4em}.kroki li{padding:7px 0 7px 6px}.kroki li::marker{font-weight:800;color:var(--soft)}
 </style>
 <section class="in" id="w-zadania" hidden>
+<div class="tools"><button id="wrocz" type="button" hidden></button></div>
 <div id="zad"></div>
 <form id="addz"><input id="newz" aria-label="Dopisz zadanie" placeholder="Dopisz zadanie" maxlength="80" autocomplete="off"><button>Dodaj</button></form>
 </section>
@@ -92,6 +93,8 @@ const Z=[
 ['Jutro: przygotowanie',[['todosalatka','Ugotować tortellini i zrobić sałatkę','','przepis w zakładce Przepisy'],['todonapoje','Wstawić napoje do lodówki',''],['todoozdoby','Powiesić ozdoby',''],['todostol','Nakryć stół','','sprawdzić, czy starczy 12 krzeseł'],['todomandarynki','Umyć mandarynki','']]],
 ['Tuż przed gośćmi',[['todoplyta','Ułożyć zimną płytę i talerz dla dzieci',''],['todopieczywo','Pokroić pieczywo',''],['todorukola','Dodać rukolę i parmezan do sałatki',''],['todoswieczki','Przygotować świeczki i zapalniczkę','']]]];
 const zad=k=>k.startsWith('todo');
+// usuniecie stalej pozycji to znacznik 'usun'+klucz w done, dopisane kasuje serwer
+const stale=B=>B.flatMap(g=>g[1]).map(x=>x[0]),usuniete=B=>stale(B).filter(k=>s.done['usun'+k]);
 const K='zakupy-rysiek',K2='zakupy-rysiek-wspolne',API='lista-8070c13678.php',$=i=>document.getElementById(i);
 // srv = stan z serwera, q = zmiany jeszcze niewyslane, s = to, co widac
 let srv={done:{},extra:[]},q=[],s={done:{},extra:[]},hide=false,undo=null,busy=false,blad=false,czekaj=0,znany=false;
@@ -113,25 +116,27 @@ let zegar=0;const plan=ms=>{clearTimeout(zegar);if(document.visibilityState==='v
 const zmien=(...o)=>{q.push(...o);licz();save();draw();stan();if(!blad)plan(250)};
 const draw=()=>{
  const fok=document.activeElement?.id;
- const z=location.hash==='#zadania',grupy=(B,f)=>{const x=s.extra.filter(y=>zad(y.k)===f);return x.length?[...B,['Dopisane',x.map(y=>[y.k,y.t,'','',1])]]:B};
+ const z=location.hash==='#zadania',grupy=(B0,f)=>{const B=B0.map(([h,a])=>[h,a.filter(y=>!s.done['usun'+y[0]])]);const x=s.extra.filter(y=>zad(y.k)===f);return x.length?[...B,['Dopisane',x.map(y=>[y.k,y.t,'','',1])]]:B};
  const G=grupy(D,false),GZ=grupy(Z,true);
  const all=(z?GZ:G).flatMap(g=>g[1]),n=all.filter(x=>s.done[x[0]]).length;
  $('count').textContent=n===all.length?(z?'Wszystko zrobione':'Wszystko kupione'):`${z?'Zrobione':'Kupione'} ${n} z ${all.length}`;
- $('fill').style.width=100*n/all.length+'%';
+ $('fill').style.width=100*n/(all.length||1)+'%';
  $('hide').setAttribute('aria-pressed',hide);
  $('reset').textContent=undo?'Cofnij odznaczenie':'Odznacz wszystko';
  const html=(G,hide)=>G.map(([h,a])=>{
   const v=a.filter(x=>!(hide&&s.done[x[0]]));
-  return v.length?`<section><h2>${h}</h2>${v.map(([k,t,q,m,c])=>`<div class="row${s.done[k]?' done':''}"><label><input type="checkbox" id="i-${esc(k)}" data-k="${esc(k)}"${s.done[k]?' checked':''}><span class="n"><span class="t">${esc(t)}</span>${m?`<small>${esc(m)}</small>`:''}</span><span class="q">${esc(q)}</span></label>${c?`<button type="button" class="del" data-d="${esc(k)}" aria-label="Usuń ${esc(t)}">×</button>`:''}</div>`).join('')}</section>`:''}).join('');
+  return v.length?`<section><h2>${h}</h2>${v.map(([k,t,q,m,c])=>`<div class="row${s.done[k]?' done':''}"><label><input type="checkbox" id="i-${esc(k)}" data-k="${esc(k)}"${s.done[k]?' checked':''}><span class="n"><span class="t">${esc(t)}</span>${m?`<small>${esc(m)}</small>`:''}</span><span class="q">${esc(q)}</span></label>${`<button type="button" class="del" data-d="${esc(k)}" aria-label="Usuń ${esc(t)}">×</button>`}</div>`).join('')}</section>`:''}).join('');
  $('list').innerHTML=html(G,hide);$('zad').innerHTML=html(GZ,false);
+ for(const [i,B] of [['wroc',D],['wrocz',Z]]){const u=usuniete(B).length;$(i).hidden=!u;$(i).textContent=`Przywróć usunięte (${u})`}
  if(fok?.startsWith('i-'))$(fok)?.focus({preventScroll:true});
 };
 for(const i of ['list','zad']){
 $(i).addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;if(!zad(k))undo=null;zmien({op:'done',k,v:e.target.checked})});
-$(i).addEventListener('click',e=>{const k=e.target.dataset.d;if(k)zmien({op:'del',k})});
+$(i).addEventListener('click',e=>{const k=e.target.dataset.d;if(k)zmien(stale([...D,...Z]).includes(k)?{op:'done',k:'usun'+k,v:true}:{op:'del',k})});
 }
 $('hide').addEventListener('click',()=>{hide=!hide;save();draw()});
-$('reset').addEventListener('click',()=>{if(undo){const u=undo;undo=null;zmien(...u.map(k=>({op:'done',k,v:true})))}else{const u=Object.keys(s.done).filter(k=>!zad(k));if(u.length){undo=u;zmien(...u.map(k=>({op:'done',k,v:false})))}}});
+$('reset').addEventListener('click',()=>{if(undo){const u=undo;undo=null;zmien(...u.map(k=>({op:'done',k,v:true})))}else{const u=Object.keys(s.done).filter(k=>!zad(k)&&!k.startsWith('usun'));if(u.length){undo=u;zmien(...u.map(k=>({op:'done',k,v:false})))}}});
+for(const [i,B] of [['wroc',D],['wrocz',Z]])$(i).addEventListener('click',()=>zmien(...usuniete(B).map(k=>({op:'done',k:'usun'+k,v:false}))));
 for(const [f,i,p] of [['add','new','c'],['addz','newz','todoc']])$(f).addEventListener('submit',e=>{e.preventDefault();const t=$(i).value.trim().slice(0,80);if(!t)return;$(i).value='';zmien({op:'add',k:p+Date.now().toString(36)+Math.random().toString(36).slice(2,7),t})});
 document.addEventListener('visibilitychange',()=>plan(0));
 addEventListener('online',()=>{czekaj=0;plan(0)});

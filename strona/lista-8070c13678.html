@@ -16,7 +16,7 @@ button,input{font:inherit;color:inherit}
 <style>
 header{background:var(--red);color:#fff;padding-block:24px 0}
 nav{display:flex;gap:6px;margin-top:16px}
-nav a{display:flex;align-items:center;min-height:46px;padding:0 20px;border-radius:12px 12px 0 0;color:#fff;font-weight:600;text-decoration:none;background:#0003}
+nav a{display:flex;align-items:center;min-height:46px;padding:0 clamp(10px,3.4vw,20px);white-space:nowrap;border-radius:12px 12px 0 0;color:#fff;font-weight:600;text-decoration:none;background:#0003}
 nav a[aria-current]{background:var(--bg);color:var(--ink)}
 h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 14px;font-weight:800}
 #count{font-size:18px;font-weight:600}
@@ -25,12 +25,12 @@ h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 14px;font-weight:8
 .bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
 </style>
 <header><div class="in"><h1>Zakupy na imprezę Rysia</h1><div id="count" aria-live="polite"></div><div class="bar"><i id="fill"></i></div><div id="stan" role="status"></div>
-<nav aria-label="Zakładki"><a href="#lista">Lista</a><a href="#przepisy">Przepisy</a></nav></div></header>
+<nav aria-label="Zakładki"><a href="#lista">Lista</a><a href="#zadania">Do zrobienia</a><a href="#przepisy">Przepisy</a></nav></div></header>
 <style>
 .tools{display:flex;flex-wrap:wrap;gap:8px;padding-block:16px 0}
 .tools button,form button{min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:22px;background:none;font-weight:600;cursor:pointer}
 .tools [aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#list{columns:2 300px;column-gap:40px;padding-block:8px}
+#list,#zad{columns:2 300px;column-gap:40px;padding-block:8px}
 section{break-inside:avoid;padding-top:18px}
 h2{font-size:20px;margin:0 0 4px;font-weight:800}
 .row{display:flex;border-bottom:1px solid var(--line)}
@@ -61,6 +61,10 @@ h3{font-size:20px;margin:16px 0 4px}
 .skl{list-style:none;margin:0;padding:0}.skl li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}.skl b{font-weight:600;text-align:right}
 .kroki{margin:0;padding-left:1.4em}.kroki li{padding:7px 0 7px 6px}.kroki li::marker{font-weight:800;color:var(--soft)}
 </style>
+<section class="in" id="w-zadania" hidden>
+<div id="zad"></div>
+<form id="addz"><input id="newz" aria-label="Dopisz zadanie" placeholder="Dopisz zadanie" maxlength="80" autocomplete="off"><button>Dodaj</button></form>
+</section>
 <article class="in" id="w-przepisy" hidden>
 <h2>Sałatka z tortellini po włosku</h2>
 <p>Zrób ją co najmniej godzinę przed imprezą. Rukolę i parmezan dodaj dopiero przed podaniem.</p>
@@ -80,6 +84,14 @@ const D=[
 ['Słoiki i sosy',[['pomidory','Suszone pomidory w oleju','1 słoik'],['oliwki','Czarne oliwki','1 mały słoik'],['ogorki','Ogórki konserwowe','1 słoik'],['ketchup','Ketchup','1 szt.','jeśli nie ma w domu']]],
 ['Pieczywo',[['bagietki','Bagietki','2 szt.','3, jeśli impreza do wieczora'],['kajzerki','Kajzerki','4 szt.']]],
 ['Napoje',[['sok','Sok','1 l'],['woda','Woda','']]]];
+// zadania: klucze zaczynaja sie od 'todo', dopisane przez ludzi od 'todoc'
+const Z=[
+['Dziś',[['todozakupy','Zakupy spożywcze','','produkty w zakładce Lista']]],
+['Jutro: sprzątanie',[['todopokoj','Pokój Rysia',''],['todokibel','Kibel','','czysty ręcznik i papier'],['todosalon','Salon i odkurzanie',''],['todosmieci','Wynieść śmieci','']]],
+['Jutro: wyjazdy',[['todotedi','Tedi','','ozdoby, balony, świeczki, serwetki, talerzyki, kubeczki'],['todociasto','Katowice: odebrać ciasto','']]],
+['Jutro: przygotowanie',[['todosalatka','Ugotować tortellini i zrobić sałatkę','','przepis w zakładce Przepisy'],['todonapoje','Wstawić napoje do lodówki',''],['todoozdoby','Powiesić ozdoby',''],['todostol','Nakryć stół','','sprawdzić, czy starczy 12 krzeseł'],['todomandarynki','Umyć mandarynki','']]],
+['Tuż przed gośćmi',[['todoplyta','Ułożyć zimną płytę i talerz dla dzieci',''],['todopieczywo','Pokroić pieczywo',''],['todorukola','Dodać rukolę i parmezan do sałatki',''],['todoswieczki','Przygotować świeczki i zapalniczkę','']]]];
+const zad=k=>k.startsWith('todo');
 const K='zakupy-rysiek',K2='zakupy-rysiek-wspolne',API='lista-8070c13678.php',$=i=>document.getElementById(i);
 // srv = stan z serwera, q = zmiany jeszcze niewyslane, s = to, co widac
 let srv={done:{},extra:[]},q=[],s={done:{},extra:[]},hide=false,undo=null,busy=false,blad=false,czekaj=0,znany=false;
@@ -101,22 +113,26 @@ let zegar=0;const plan=ms=>{clearTimeout(zegar);if(document.visibilityState==='v
 const zmien=(...o)=>{q.push(...o);licz();save();draw();stan();if(!blad)plan(250)};
 const draw=()=>{
  const fok=document.activeElement?.id;
- const G=s.extra.length?[...D,['Dopisane',s.extra.map(x=>[x.k,x.t,'','',1])]]:D;
- const all=G.flatMap(g=>g[1]),n=all.filter(x=>s.done[x[0]]).length;
- $('count').textContent=n===all.length?'Wszystko kupione':`Kupione ${n} z ${all.length}`;
+ const z=location.hash==='#zadania',grupy=(B,f)=>{const x=s.extra.filter(y=>zad(y.k)===f);return x.length?[...B,['Dopisane',x.map(y=>[y.k,y.t,'','',1])]]:B};
+ const G=grupy(D,false),GZ=grupy(Z,true);
+ const all=(z?GZ:G).flatMap(g=>g[1]),n=all.filter(x=>s.done[x[0]]).length;
+ $('count').textContent=n===all.length?(z?'Wszystko zrobione':'Wszystko kupione'):`${z?'Zrobione':'Kupione'} ${n} z ${all.length}`;
  $('fill').style.width=100*n/all.length+'%';
  $('hide').setAttribute('aria-pressed',hide);
  $('reset').textContent=undo?'Cofnij odznaczenie':'Odznacz wszystko';
- $('list').innerHTML=G.map(([h,a])=>{
+ const html=(G,hide)=>G.map(([h,a])=>{
   const v=a.filter(x=>!(hide&&s.done[x[0]]));
   return v.length?`<section><h2>${h}</h2>${v.map(([k,t,q,m,c])=>`<div class="row${s.done[k]?' done':''}"><label><input type="checkbox" id="i-${esc(k)}" data-k="${esc(k)}"${s.done[k]?' checked':''}><span class="n"><span class="t">${esc(t)}</span>${m?`<small>${esc(m)}</small>`:''}</span><span class="q">${esc(q)}</span></label>${c?`<button type="button" class="del" data-d="${esc(k)}" aria-label="Usuń ${esc(t)}">×</button>`:''}</div>`).join('')}</section>`:''}).join('');
+ $('list').innerHTML=html(G,hide);$('zad').innerHTML=html(GZ,false);
  if(fok?.startsWith('i-'))$(fok)?.focus({preventScroll:true});
 };
-$('list').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;undo=null;zmien({op:'done',k,v:e.target.checked})});
-$('list').addEventListener('click',e=>{const k=e.target.dataset.d;if(k)zmien({op:'del',k})});
+for(const i of ['list','zad']){
+$(i).addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;if(!zad(k))undo=null;zmien({op:'done',k,v:e.target.checked})});
+$(i).addEventListener('click',e=>{const k=e.target.dataset.d;if(k)zmien({op:'del',k})});
+}
 $('hide').addEventListener('click',()=>{hide=!hide;save();draw()});
-$('reset').addEventListener('click',()=>{if(undo){const u=undo;undo=null;zmien(...u.map(k=>({op:'done',k,v:true})))}else{const u=Object.keys(s.done);if(u.length){undo=u;zmien({op:'reset'})}}});
-$('add').addEventListener('submit',e=>{e.preventDefault();const t=$('new').value.trim().slice(0,80);if(!t)return;$('new').value='';zmien({op:'add',k:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),t})});
+$('reset').addEventListener('click',()=>{if(undo){const u=undo;undo=null;zmien(...u.map(k=>({op:'done',k,v:true})))}else{const u=Object.keys(s.done).filter(k=>!zad(k));if(u.length){undo=u;zmien(...u.map(k=>({op:'done',k,v:false})))}}});
+for(const [f,i,p] of [['add','new','c'],['addz','newz','todoc']])$(f).addEventListener('submit',e=>{e.preventDefault();const t=$(i).value.trim().slice(0,80);if(!t)return;$(i).value='';zmien({op:'add',k:p+Date.now().toString(36)+Math.random().toString(36).slice(2,7),t})});
 document.addEventListener('visibilitychange',()=>plan(0));
 addEventListener('online',()=>{czekaj=0;plan(0)});
 try{const z=JSON.parse(localStorage.getItem(K2)||'null');
@@ -124,8 +140,8 @@ try{const z=JSON.parse(localStorage.getItem(K2)||'null');
  else{const a=JSON.parse(localStorage.getItem(K)||'null'); // przeniesienie tego, co bylo juz odhaczone w telefonie
   if(a){hide=!!a.hide;for(const x of a.extra||[])q.push({op:'add',k:x.k,t:String(x.t).slice(0,80)});for(const k in a.done||{})if(a.done[k])q.push({op:'done',k,v:true})}}
 }catch(e){}
-const widok=()=>{const w=location.hash==='#przepisy'?'przepisy':'lista';for(const i of ['lista','przepisy'])$('w-'+i).hidden=i!==w;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+w?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))};
-addEventListener('hashchange',widok);widok();
+const widok=()=>{const w=['zadania','przepisy'].find(x=>location.hash==='#'+x)||'lista';for(const i of ['lista','zadania','przepisy'])$('w-'+i).hidden=i!==w;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+w?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))};
+addEventListener('hashchange',()=>{widok();draw()});widok();
 licz();save();draw();stan();sync();
 }
 </script>

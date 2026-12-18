@@ -14,14 +14,18 @@ button,input{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{background:var(--red);color:#fff;padding-block:24px 20px}
+header{background:var(--red);color:#fff;padding-block:24px 0}
+nav{display:flex;gap:6px;margin-top:16px}
+nav a{display:flex;align-items:center;min-height:46px;padding:0 20px;border-radius:12px 12px 0 0;color:#fff;font-weight:600;text-decoration:none;background:#0003}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
 h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 14px;font-weight:800}
 #count{font-size:18px;font-weight:600}
 #stan{font-size:15px;margin-top:10px}
 .bar{height:10px;border-radius:5px;background:#0004;margin-top:8px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
 </style>
-<header><div class="in"><h1>Zakupy na imprezę Rysia</h1><div id="count" aria-live="polite"></div><div class="bar"><i id="fill"></i></div><div id="stan" role="status"></div></div></header>
+<header><div class="in"><h1>Zakupy na imprezę Rysia</h1><div id="count" aria-live="polite"></div><div class="bar"><i id="fill"></i></div><div id="stan" role="status"></div>
+<nav aria-label="Zakładki"><a href="#lista">Lista</a><a href="#przepisy">Przepisy</a></nav></div></header>
 <style>
 .tools{display:flex;flex-wrap:wrap;gap:8px;padding-block:16px 0}
 .tools button,form button{min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:22px;background:none;font-weight:600;cursor:pointer}
@@ -42,11 +46,30 @@ form{display:flex;gap:8px;padding-block:20px 48px}
 form input{flex:1;min-height:48px;padding:0 14px;border:2px solid var(--soft);border-radius:10px;background:none}
 form button{min-height:48px;border-radius:10px;background:var(--red);border-color:var(--red);color:#fff}
 </style>
-<main class="in">
+<main class="in" id="w-lista">
 <div class="tools"><button id="hide" type="button">Ukryj kupione</button><button id="reset" type="button">Odznacz wszystko</button></div>
 <div id="list"></div>
 <form id="add"><input id="new" aria-label="Dopisz produkt" placeholder="Dopisz produkt" maxlength="80" autocomplete="off"><button>Dodaj</button></form>
 </main>
+<style>
+[hidden]{display:none!important}
+#w-przepisy{padding-block:24px 48px}
+#w-przepisy h2{font-size:28px;line-height:1.1;margin-bottom:8px}
+#w-przepisy p{max-width:62ch;margin:0 0 12px}
+.kol{columns:2 300px;column-gap:40px}.kol>div{break-inside:avoid}
+h3{font-size:20px;margin:16px 0 4px}
+.skl{list-style:none;margin:0;padding:0}.skl li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid var(--line)}.skl b{font-weight:600;text-align:right}
+.kroki{margin:0;padding-left:1.4em}.kroki li{padding:7px 0 7px 6px}.kroki li::marker{font-weight:800;color:var(--soft)}
+</style>
+<article class="in" id="w-przepisy" hidden>
+<h2>Sałatka z tortellini po włosku</h2>
+<p>Zrób ją co najmniej godzinę przed imprezą. Rukolę i parmezan dodaj dopiero przed podaniem.</p>
+<div class="kol">
+<div><h3>Składniki</h3><ul class="skl"><li>Tortellini z serem<b>750 g</b></li><li>Suszone pomidory w oleju<b>1 słoik</b></li><li>Mozzarella mini<b>1 opak.</b></li><li>Czarne oliwki<b>1 mały słoik</b></li><li>Rukola<b>1 opak.</b></li><li>Parmezan<b>80 g</b></li></ul></div>
+<div><h3>Sos</h3><ul class="skl"><li>Olej z suszonych pomidorów<b>5–6 łyżek</b></li><li>Sok z cytryny<b>z ½ sztuki</b></li><li>Czosnek<b>1 ząbek</b></li><li>Pieprz, sól<b>ostrożnie z solą</b></li></ul></div>
+<div><h3>Przygotowanie</h3><ol class="kroki"><li>Ugotuj tortellini w osolonej wodzie, minutę krócej niż na opakowaniu.</li><li>Odcedź, przelej krótko zimną wodą i dobrze odsącz. Odłóż ok. 200 g dla dzieci.</li><li>Resztę wymieszaj z łyżką oleju z pomidorów i zostaw do ostygnięcia.</li><li>Pomidory pokrój w paski, mozzarellę i oliwki na połówki.</li><li>Wymieszaj składniki sosu, czosnek przeciśnij przez praskę.</li><li>Połącz tortellini, pomidory, oliwki, mozzarellę i sos. Wstaw do lodówki na co najmniej godzinę.</li><li>Przed podaniem dodaj rukolę i starty parmezan. Jeśli sałatka jest sucha, dolej łyżkę lub dwie oleju.</li></ol></div>
+</div>
+</article>
 <script>
 {
 const D=[
@@ -101,6 +124,8 @@ try{const z=JSON.parse(localStorage.getItem(K2)||'null');
  else{const a=JSON.parse(localStorage.getItem(K)||'null'); // przeniesienie tego, co bylo juz odhaczone w telefonie
   if(a){hide=!!a.hide;for(const x of a.extra||[])q.push({op:'add',k:x.k,t:String(x.t).slice(0,80)});for(const k in a.done||{})if(a.done[k])q.push({op:'done',k,v:true})}}
 }catch(e){}
+const widok=()=>{const w=location.hash==='#przepisy'?'przepisy':'lista';for(const i of ['lista','przepisy'])$('w-'+i).hidden=i!==w;document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+w?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))};
+addEventListener('hashchange',widok);widok();
 licz();save();draw();stan();sync();
 }
 </script>

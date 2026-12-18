@@ -15,7 +15,7 @@ h=${FTP_HASLO//\\/\\\\}; h=${h//\"/\\\"}
 printf 'user = "%s:%s"\n' "$FTP_UZYTKOWNIK" "$h" > "$k"
 # najpierw skrypt, na koncu strona; kazdy plik pod nazwa tymczasowa, potem podmiana
 cd strona
-for f in zgloszenie.php *.woff2 *.png *.jpg *.svg *.webp *.js regulamin.html polityka-prywatnosci.html ogledziny-*.html index.html robots.txt sitemap.xml; do
+for f in zgloszenie.php *.woff2 *.png *.jpg *.svg *.webp *.js regulamin.html polityka-prywatnosci.html ogledziny-*.html lista-*.html index.html robots.txt sitemap.xml; do
   curl -sS --fail --ssl-reqd --retry 3 --connect-timeout 20 -K "$k" ${CURL_EXTRA:-} \
     -T "$f" -Q "-RNFR nowy-$f" -Q "-RNTO $f" "ftp://$FTP_SERWER/$KATALOG/nowy-$f"
   echo "wgrano $f"

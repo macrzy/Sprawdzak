@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zakupy na imprezę Rysia</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b0f0d);--ink:light-dark(#2a1210,#fbeae6);--soft:light-dark(#75534e,#c9a59f);--line:light-dark(#efd9d5,#432925);--red:light-dark(#c8281c,#a51f15);--ok:light-dark(#2f7a35,#8fce86);--tick:light-dark(#fff,#14210f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 Outfit,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1000px;margin:auto;padding-inline:max(5vw,16px)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #f2b632;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--red);color:#fff;padding-block:24px 20px}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 14px;font-weight:800}
+#count{font-size:18px;font-weight:600}
+.bar{height:10px;border-radius:5px;background:#0004;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
+</style>
+<header><div class="in"><h1>Zakupy na imprezę Rysia</h1><div id="count" aria-live="polite"></div><div class="bar"><i id="fill"></i></div></div></header>
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:8px;padding-block:16px 0}
+.tools button,form button{min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:22px;background:none;font-weight:600;cursor:pointer}
+.tools [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#list{columns:2 300px;column-gap:40px;padding-block:8px}
+section{break-inside:avoid;padding-top:18px}
+h2{font-size:20px;margin:0 0 4px;font-weight:800}
+.row{display:flex;border-bottom:1px solid var(--line)}
+label{flex:1;display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 0;cursor:pointer}
+label input{appearance:none;flex:none;width:28px;height:28px;margin:0;border:2px solid var(--soft);border-radius:8px;display:grid;place-items:center;cursor:pointer}
+label input:checked{background:var(--ok);border-color:var(--ok)}
+label input:checked::after{content:"";width:8px;height:14px;border:solid var(--tick);border-width:0 3px 3px 0;transform:translateY(-2px) rotate(45deg)}
+.n{flex:1;overflow-wrap:anywhere}.n small{display:block;font-size:14px;color:var(--soft)}
+.q{font-weight:600;white-space:nowrap}
+.done{color:var(--soft)}.done .t,.done .q{text-decoration:line-through}
+.del{width:44px;border:0;background:none;color:var(--soft);font-size:22px;cursor:pointer}
+form{display:flex;gap:8px;padding-block:20px 48px}
+form input{flex:1;min-height:48px;padding:0 14px;border:2px solid var(--soft);border-radius:10px;background:none}
+form button{min-height:48px;border-radius:10px;background:var(--red);border-color:var(--red);color:#fff}
+</style>
+<main class="in">
+<div class="tools"><button id="hide" type="button">Ukryj kupione</button><button id="reset" type="button">Odznacz wszystko</button></div>
+<div id="list"></div>
+<form id="add"><input id="new" aria-label="Dopisz produkt" placeholder="Dopisz produkt" autocomplete="off"><button>Dodaj</button></form>
+</main>
+<script>
+{
+const D=[
+['Do odbioru',[['ciasto','Ciasto','','Katowice, już kupione']]],
+['Wędliny i sery',[['szynka','Szynka gotowana','300 g'],['dojrz','Szynka dojrzewająca lub salami','200 g'],['kabanosy','Kabanosy','200 g'],['zolty','Ser żółty w plastrach','300 g'],['camembert','Camembert','1 szt.']]],
+['Lodówka',[['tortellini','Tortellini z serem','750 g'],['mozzarella','Mozzarella mini','1 opak.'],['parmezan','Parmezan','80 g'],['maslo','Masło','1 kostka']]],
+['Warzywa i owoce',[['mandarynki','Mandarynki','1,5 kg'],['rukola','Rukola','1 opak.'],['cytryna','Cytryna','1 szt.'],['czosnek','Czosnek','1 główka']]],
+['Słoiki i sosy',[['pomidory','Suszone pomidory w oleju','1 słoik'],['oliwki','Czarne oliwki','1 mały słoik'],['ogorki','Ogórki konserwowe','1 słoik'],['ketchup','Ketchup','1 szt.','jeśli nie ma w domu']]],
+['Pieczywo',[['bagietki','Bagietki','2 szt.','3, jeśli impreza do wieczora'],['kajzerki','Kajzerki','4 szt.']]],
+['Napoje',[['sok','Sok','1 l'],['woda','Woda','']]]];
+const K='zakupy-rysiek',$=i=>document.getElementById(i);
+let s={done:{},extra:[],hide:false},undo=null;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}};
+const draw=()=>{
+ const G=s.extra.length?[...D,['Dopisane',s.extra.map(x=>[x.k,x.t,'','',1])]]:D;
+ const all=G.flatMap(g=>g[1]),n=all.filter(x=>s.done[x[0]]).length;
+ $('count').textContent=n===all.length?'Wszystko kupione':`Kupione ${n} z ${all.length}`;
+ $('fill').style.width=100*n/all.length+'%';
+ $('hide').setAttribute('aria-pressed',s.hide);
+ $('reset').textContent=undo?'Cofnij odznaczenie':'Odznacz wszystko';
+ $('list').innerHTML=G.map(([h,a])=>{
+  const v=a.filter(x=>!(s.hide&&s.done[x[0]]));
+  return v.length?`<section><h2>${h}</h2>${v.map(([k,t,q,m,c])=>`<div class="row${s.done[k]?' done':''}"><label><input type="checkbox" id="i-${esc(k)}" data-k="${esc(k)}"${s.done[k]?' checked':''}><span class="n"><span class="t">${esc(t)}</span>${m?`<small>${esc(m)}</small>`:''}</span><span class="q">${esc(q)}</span></label>${c?`<button type="button" class="del" data-d="${esc(k)}" aria-label="Usuń ${esc(t)}">×</button>`:''}</div>`).join('')}</section>`:''}).join('');
+};
+const upd=()=>{save();draw()};
+$('list').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;undo=null;s.done[k]=e.target.checked;upd();$('i-'+k)?.focus({preventScroll:true})});
+$('list').addEventListener('click',e=>{const k=e.target.dataset.d;if(!k)return;s.extra=s.extra.filter(x=>x.k!==k);delete s.done[k];upd()});
+$('hide').addEventListener('click',()=>{s.hide=!s.hide;upd()});
+$('reset').addEventListener('click',()=>{if(undo){s.done=undo;undo=null}else if(Object.values(s.done).some(Boolean)){undo=s.done;s.done={}}upd()});
+$('add').addEventListener('submit',e=>{e.preventDefault();const t=$('new').value.trim();if(!t)return;s.extra.push({k:'c'+Date.now(),t});$('new').value='';upd()});
+try{s={...s,...JSON.parse(localStorage.getItem(K)||'{}')}}catch(e){}
+draw();
+const h=window.claude?.hot;
+h?.snapshot?.(()=>({s,draft:$('new').value}));
+const start=d=>{if(d?.s){s=d.s;$('new').value=d.draft||'';draw()}};
+h?.ready?h.ready(start):start(h?.data);
+}
+</script>
+</body></html>

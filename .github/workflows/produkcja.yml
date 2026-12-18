@@ -43,5 +43,8 @@ jobs:
             echo "$f zgodny"
           done
           sleep 8
+          # pusty zapis: sprawdza, czy serwer umie zapisac liste, i niczego w niej nie zmienia
+          echo "Lista: $(curl -sS --fail -H 'Content-Type: application/json' -d '{"ops":[]}' https://www.sprawdzak.pl/lista-8070c13678.php)"
+          sleep 8
           odp=$(curl -sS "https://www.sprawdzak.pl/zgloszenie.php?v=$GITHUB_SHA" | head -c 300); echo "Formularz: $odp"
           echo "$odp" | grep -q 'skrypt-gotowy'

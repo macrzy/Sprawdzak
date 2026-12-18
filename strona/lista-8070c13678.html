@@ -17,10 +17,11 @@ button,input{font:inherit;color:inherit}
 header{background:var(--red);color:#fff;padding-block:24px 20px}
 h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0 0 14px;font-weight:800}
 #count{font-size:18px;font-weight:600}
+#stan{font-size:15px;margin-top:10px}
 .bar{height:10px;border-radius:5px;background:#0004;margin-top:8px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
 </style>
-<header><div class="in"><h1>Zakupy na imprezę Rysia</h1><div id="count" aria-live="polite"></div><div class="bar"><i id="fill"></i></div></div></header>
+<header><div class="in"><h1>Zakupy na imprezę Rysia</h1><div id="count" aria-live="polite"></div><div class="bar"><i id="fill"></i></div><div id="stan" role="status"></div></div></header>
 <style>
 .tools{display:flex;flex-wrap:wrap;gap:8px;padding-block:16px 0}
 .tools button,form button{min-height:44px;padding:0 16px;border:1.5px solid var(--line);border-radius:22px;background:none;font-weight:600;cursor:pointer}
@@ -44,7 +45,7 @@ form button{min-height:48px;border-radius:10px;background:var(--red);border-colo
 <main class="in">
 <div class="tools"><button id="hide" type="button">Ukryj kupione</button><button id="reset" type="button">Odznacz wszystko</button></div>
 <div id="list"></div>
-<form id="add"><input id="new" aria-label="Dopisz produkt" placeholder="Dopisz produkt" autocomplete="off"><button>Dodaj</button></form>
+<form id="add"><input id="new" aria-label="Dopisz produkt" placeholder="Dopisz produkt" maxlength="80" autocomplete="off"><button>Dodaj</button></form>
 </main>
 <script>
 {
@@ -56,33 +57,51 @@ const D=[
 ['Słoiki i sosy',[['pomidory','Suszone pomidory w oleju','1 słoik'],['oliwki','Czarne oliwki','1 mały słoik'],['ogorki','Ogórki konserwowe','1 słoik'],['ketchup','Ketchup','1 szt.','jeśli nie ma w domu']]],
 ['Pieczywo',[['bagietki','Bagietki','2 szt.','3, jeśli impreza do wieczora'],['kajzerki','Kajzerki','4 szt.']]],
 ['Napoje',[['sok','Sok','1 l'],['woda','Woda','']]]];
-const K='zakupy-rysiek',$=i=>document.getElementById(i);
-let s={done:{},extra:[],hide:false},undo=null;
+const K='zakupy-rysiek',K2='zakupy-rysiek-wspolne',API='lista-8070c13678.php',$=i=>document.getElementById(i);
+// srv = stan z serwera, q = zmiany jeszcze niewyslane, s = to, co widac
+let srv={done:{},extra:[]},q=[],s={done:{},extra:[]},hide=false,undo=null,busy=false,blad=false,czekaj=0,znany=false;
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(s))}catch(e){}};
+const save=()=>{try{localStorage.setItem(K2,JSON.stringify({srv,q,hide}))}catch(e){}};
+const licz=()=>{const d={...srv.done};let x=[...srv.extra];for(const o of q){if(o.op==='reset')for(const k in d)delete d[k];if(o.op==='done'){if(o.v)d[o.k]=true;else delete d[o.k]}if(o.op==='add'&&!x.some(y=>y.k===o.k))x.push({k:o.k,t:o.t});if(o.op==='del'){x=x.filter(y=>y.k!==o.k);delete d[o.k]}}s={done:d,extra:x}};
+const stan=()=>{$('stan').textContent=blad?(q.length?'Brak połączenia. Zmiany są w telefonie, wyślą się same.':'Brak połączenia. Lista może być nieaktualna.'):q.length||!znany?'Łączenie…':'Lista wspólna, widzą ją wszyscy z linkiem'};
+// jedno zapytanie naraz: wysyla zmiany albo pobiera cudze
+const sync=async()=>{
+ if(busy)return;busy=true;const n=Math.min(q.length,300);let ok=false;
+ try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),12000);
+  const o=await fetch(API,n?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ops:q.slice(0,n)}),signal:c.signal}:{cache:'no-store',signal:c.signal});
+  const d=await o.json();clearTimeout(tm);
+  if(o.ok&&d.done&&Array.isArray(d.extra)){const przed=JSON.stringify(s);srv={done:d.done,extra:d.extra};q=q.slice(n);ok=znany=true;licz();save();if(JSON.stringify(s)!==przed)draw()}
+ }catch(e){}
+ busy=false;blad=!ok;czekaj=ok?0:Math.min(60000,(czekaj||4000)*2);stan();plan(ok&&q.length?0:ok?10000:czekaj);
+};
+let zegar=0;const plan=ms=>{clearTimeout(zegar);if(document.visibilityState==='visible'||q.length)zegar=setTimeout(sync,ms)};
+const zmien=(...o)=>{q.push(...o);licz();save();draw();stan();if(!blad)plan(250)};
 const draw=()=>{
+ const fok=document.activeElement?.id;
  const G=s.extra.length?[...D,['Dopisane',s.extra.map(x=>[x.k,x.t,'','',1])]]:D;
  const all=G.flatMap(g=>g[1]),n=all.filter(x=>s.done[x[0]]).length;
  $('count').textContent=n===all.length?'Wszystko kupione':`Kupione ${n} z ${all.length}`;
  $('fill').style.width=100*n/all.length+'%';
- $('hide').setAttribute('aria-pressed',s.hide);
+ $('hide').setAttribute('aria-pressed',hide);
  $('reset').textContent=undo?'Cofnij odznaczenie':'Odznacz wszystko';
  $('list').innerHTML=G.map(([h,a])=>{
-  const v=a.filter(x=>!(s.hide&&s.done[x[0]]));
+  const v=a.filter(x=>!(hide&&s.done[x[0]]));
   return v.length?`<section><h2>${h}</h2>${v.map(([k,t,q,m,c])=>`<div class="row${s.done[k]?' done':''}"><label><input type="checkbox" id="i-${esc(k)}" data-k="${esc(k)}"${s.done[k]?' checked':''}><span class="n"><span class="t">${esc(t)}</span>${m?`<small>${esc(m)}</small>`:''}</span><span class="q">${esc(q)}</span></label>${c?`<button type="button" class="del" data-d="${esc(k)}" aria-label="Usuń ${esc(t)}">×</button>`:''}</div>`).join('')}</section>`:''}).join('');
+ if(fok?.startsWith('i-'))$(fok)?.focus({preventScroll:true});
 };
-const upd=()=>{save();draw()};
-$('list').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;undo=null;s.done[k]=e.target.checked;upd();$('i-'+k)?.focus({preventScroll:true})});
-$('list').addEventListener('click',e=>{const k=e.target.dataset.d;if(!k)return;s.extra=s.extra.filter(x=>x.k!==k);delete s.done[k];upd()});
-$('hide').addEventListener('click',()=>{s.hide=!s.hide;upd()});
-$('reset').addEventListener('click',()=>{if(undo){s.done=undo;undo=null}else if(Object.values(s.done).some(Boolean)){undo=s.done;s.done={}}upd()});
-$('add').addEventListener('submit',e=>{e.preventDefault();const t=$('new').value.trim();if(!t)return;s.extra.push({k:'c'+Date.now(),t});$('new').value='';upd()});
-try{s={...s,...JSON.parse(localStorage.getItem(K)||'{}')}}catch(e){}
-draw();
-const h=window.claude?.hot;
-h?.snapshot?.(()=>({s,draft:$('new').value}));
-const start=d=>{if(d?.s){s=d.s;$('new').value=d.draft||'';draw()}};
-h?.ready?h.ready(start):start(h?.data);
+$('list').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;undo=null;zmien({op:'done',k,v:e.target.checked})});
+$('list').addEventListener('click',e=>{const k=e.target.dataset.d;if(k)zmien({op:'del',k})});
+$('hide').addEventListener('click',()=>{hide=!hide;save();draw()});
+$('reset').addEventListener('click',()=>{if(undo){const u=undo;undo=null;zmien(...u.map(k=>({op:'done',k,v:true})))}else{const u=Object.keys(s.done);if(u.length){undo=u;zmien({op:'reset'})}}});
+$('add').addEventListener('submit',e=>{e.preventDefault();const t=$('new').value.trim().slice(0,80);if(!t)return;$('new').value='';zmien({op:'add',k:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),t})});
+document.addEventListener('visibilitychange',()=>plan(0));
+addEventListener('online',()=>{czekaj=0;plan(0)});
+try{const z=JSON.parse(localStorage.getItem(K2)||'null');
+ if(z){srv=z.srv;q=z.q;hide=z.hide}
+ else{const a=JSON.parse(localStorage.getItem(K)||'null'); // przeniesienie tego, co bylo juz odhaczone w telefonie
+  if(a){hide=!!a.hide;for(const x of a.extra||[])q.push({op:'add',k:x.k,t:String(x.t).slice(0,80)});for(const k in a.done||{})if(a.done[k])q.push({op:'done',k,v:true})}}
+}catch(e){}
+licz();save();draw();stan();sync();
 }
 </script>
 </body></html>

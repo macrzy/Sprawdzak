@@ -75,6 +75,14 @@ h3{font-size:20px;margin:16px 0 4px}
 <div><h3>Przygotowanie</h3><ol class="kroki"><li>Ugotuj tortellini w osolonej wodzie, minutę krócej niż na opakowaniu.</li><li>Odcedź, przelej krótko zimną wodą i dobrze odsącz. Odłóż ok. 200 g dla dzieci.</li><li>Resztę wymieszaj z łyżką oleju z pomidorów i zostaw do ostygnięcia.</li><li>Pomidory pokrój w paski, mozzarellę i oliwki na połówki.</li><li>Wymieszaj składniki sosu, czosnek przeciśnij przez praskę.</li><li>Połącz tortellini, pomidory, oliwki, mozzarellę i sos. Wstaw do lodówki na co najmniej godzinę.</li><li>Przed podaniem dodaj rukolę i starty parmezan. Jeśli sałatka jest sucha, dolej łyżkę lub dwie oleju.</li></ol></div>
 </div>
 </article>
+<style>
+dialog{width:min(360px,calc(100vw - 32px));padding:22px;border:0;border-radius:16px;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog p{margin:0 0 18px;font-size:18px;overflow-wrap:anywhere}dialog b{display:block;font-size:21px;margin-top:4px}
+dialog div{display:flex;gap:10px}dialog button{flex:1;min-height:50px;border:1.5px solid var(--soft);border-radius:10px;background:none;font-weight:600;cursor:pointer}
+#tak{background:var(--red);border-color:var(--red);color:#fff}
+</style>
+<dialog id="pyt" aria-labelledby="pytt"><p id="pytt">Czy na pewno chcesz usunąć?<b id="co"></b></p><div><button id="nie" type="button" autofocus>Nie</button><button id="tak" type="button">Usuń</button></div></dialog>
 <script>
 {
 const D=[
@@ -94,7 +102,7 @@ const Z=[
 ['Tuż przed gośćmi',[['todoplyta','Ułożyć zimną płytę i talerz dla dzieci',''],['todopieczywo','Pokroić pieczywo',''],['todorukola','Dodać rukolę i parmezan do sałatki',''],['todoswieczki','Przygotować świeczki i zapalniczkę','']]]];
 const zad=k=>k.startsWith('todo');
 // usuniecie stalej pozycji to znacznik 'usun'+klucz w done, dopisane kasuje serwer
-const stale=B=>B.flatMap(g=>g[1]).map(x=>x[0]),usuniete=B=>stale(B).filter(k=>s.done['usun'+k]);
+const stale2=B=>B.flatMap(g=>g[1]),stale=B=>stale2(B).map(x=>x[0]),usuniete=B=>stale(B).filter(k=>s.done['usun'+k]);
 const K='zakupy-rysiek',K2='zakupy-rysiek-wspolne',API='lista-8070c13678.php',$=i=>document.getElementById(i);
 // srv = stan z serwera, q = zmiany jeszcze niewyslane, s = to, co widac
 let srv={done:{},extra:[]},q=[],s={done:{},extra:[]},hide=false,undo=null,busy=false,blad=false,czekaj=0,znany=false;
@@ -132,8 +140,13 @@ const draw=()=>{
 };
 for(const i of ['list','zad']){
 $(i).addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;if(!zad(k))undo=null;zmien({op:'done',k,v:e.target.checked})});
-$(i).addEventListener('click',e=>{const k=e.target.dataset.d;if(k)zmien(stale([...D,...Z]).includes(k)?{op:'done',k:'usun'+k,v:true}:{op:'del',k})});
+$(i).addEventListener('click',e=>{const k=e.target.dataset.d;if(k)pytaj(k)});
 }
+let doUsun='';
+const pytaj=k=>{doUsun=k;$('co').textContent=[...stale2([...D,...Z]),...s.extra.map(x=>[x.k,x.t])].find(x=>x[0]===k)?.[1]||'';$('pyt').showModal()};
+$('nie').addEventListener('click',()=>$('pyt').close());
+$('pyt').addEventListener('click',e=>{if(e.target===$('pyt'))$('pyt').close()});
+$('tak').addEventListener('click',()=>{const k=doUsun;$('pyt').close();zmien(stale([...D,...Z]).includes(k)?{op:'done',k:'usun'+k,v:true}:{op:'del',k})});
 $('hide').addEventListener('click',()=>{hide=!hide;save();draw()});
 $('reset').addEventListener('click',()=>{if(undo){const u=undo;undo=null;zmien(...u.map(k=>({op:'done',k,v:true})))}else{const u=Object.keys(s.done).filter(k=>!zad(k)&&!k.startsWith('usun'));if(u.length){undo=u;zmien(...u.map(k=>({op:'done',k,v:false})))}}});
 for(const [i,B] of [['wroc',D],['wrocz',Z]])$(i).addEventListener('click',()=>zmien(...usuniete(B).map(k=>({op:'done',k:'usun'+k,v:false}))));
